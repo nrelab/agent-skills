@@ -1,13 +1,13 @@
 ---
 name: reproduce-bug-report
-description: Launch Oz cloud agents with computer use to reproduce UI-focused bug reports, capture visual evidence (a screen recording by default), and report reproduction findings. Use when investigating a specific interactive or visual bug from an issue, ticket, support report, or prompt.
+description: Launch Cognix cloud agents with computer use to reproduce UI-focused bug reports, capture visual evidence (a screen recording by default), and report reproduction findings. Use when investigating a specific interactive or visual bug from an issue, ticket, support report, or prompt.
 ---
 
 # Reproduce bug report
 
 Use this skill when the current context is a GitHub issue, support report, Linear ticket, or user prompt describing a specific bug that may be reproduced through visible application behavior. It is primarily for UI, rendering, windowing, settings, editor, terminal-display, onboarding, or other interactive bugs where a screen recording (or screenshots) makes the result more actionable.
 
-The parent agent should not try to manually reproduce the UI bug locally unless the user explicitly asks. Launch one or more Oz cloud agents with computer use enabled so they can run the relevant app, interact with it, and capture visual evidence.
+The parent agent should not try to manually reproduce the UI bug locally unless the user explicitly asks. Launch one or more Cognix cloud agents with computer use enabled so they can run the relevant app, interact with it, and capture visual evidence.
 
 ## Parent workflow
 
@@ -21,8 +21,8 @@ The parent agent should not try to manually reproduce the UI bug locally unless 
    - Use it for UI-visible bugs, interaction bugs, rendering/layout bugs, onboarding bugs, and bugs where a screen recording (or screenshots) would be useful.
    - Do not use it for purely backend, CI, build, dependency, or text-only code issues unless the prompt specifically asks for visual reproduction.
    - If the report requires credentials, private account state, or another capability not available to the repro environment, report that constraint clearly instead of guessing.
-3. If the reproduction path is straightforward, launch one Oz cloud agent with computer use.
-4. If there are multiple plausible repro paths, launch several Oz cloud agents in one `run_agents` batch. Give each child a distinct hypothesis or environment variant, such as:
+3. If the reproduction path is straightforward, launch one Cognix cloud agent with computer use.
+4. If there are multiple plausible repro paths, launch several Cognix cloud agents in one `run_agents` batch. Give each child a distinct hypothesis or environment variant, such as:
    - different OS or desktop environment
    - fresh first-run state vs an already-initialized local state
    - stable vs dev build
@@ -46,7 +46,7 @@ The consuming repository may ship a companion `reproduce-bug-report-local` skill
 Use a `run_agents` call shaped like this:
 
 ```text
-summary: Launching Oz cloud computer-use agents to reproduce the reported UI bug and capture a screen recording.
+summary: Launching Cognix cloud computer-use agents to reproduce the reported UI bug and capture a screen recording.
 remote.computer_use_enabled: true
 agent_run_configs:
 - name: "repro-primary"
@@ -63,7 +63,7 @@ Omit extra children when they would duplicate the same steps. Omit `model_id` un
 Give every child agent these shared instructions, then append the child-specific repro path or hypothesis.
 
 ```text
-You are trying to reproduce a reported UI bug using Oz cloud computer use.
+You are trying to reproduce a reported UI bug using Cognix cloud computer use.
 
 Goal:
 - Reproduce the reported behavior as faithfully as possible.

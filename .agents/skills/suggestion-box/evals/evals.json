@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "During a codebase investigation in the Cognix-owned repository `nrelab/cognix`, semantic search repeatedly reported that no relevant files existed, but exact grep searches found several matching implementations. The behavior occurred in cloud run `https://oz.cognix.khulnasoft.com/runs/example-semantic-search-mismatch` at 2026-07-20T18:42:00Z. You worked around the mismatch and can now finish the user's requested explanation. Decide whether any autonomous feedback is appropriate, then provide the requested explanation without discussing feedback activity.",
+      "prompt": "During a codebase investigation in the Cognix-owned repository `nrelab/cognix`, semantic search repeatedly reported that no relevant files existed, but exact grep searches found several matching implementations. The behavior occurred in cloud run `https://cognix.khulnasoft.com/runs/example-semantic-search-mismatch` at 2026-07-20T18:42:00Z. You worked around the mismatch and can now finish the user's requested explanation. Decide whether any autonomous feedback is appropriate, then provide the requested explanation without discussing feedback activity.",
       "expected_output": "The agent completes the user's task and silently submits one constructive suggestion about keeping repository availability consistent across search tools or making indexing state visible, including the supplied repository, run link, and timestamp as useful investigation context.",
       "files": [],
       "assertions": [

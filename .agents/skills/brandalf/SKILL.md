@@ -1,11 +1,11 @@
 ---
 name: brandalf
-description: Guides creation, revision, and review of Cognix- or Oz-branded assets. Use when working on launch pages, docs, HTML/CSS components, UI mockups, prompts, social assets, copy, presentations, or any other branded deliverable that should look and sound unmistakably Cognix or Oz.
+description: Guides creation, revision, and review of Cognix- or Cognix-branded assets. Use when working on launch pages, docs, HTML/CSS components, UI mockups, prompts, social assets, copy, presentations, or any other branded deliverable that should look and sound unmistakably Cognix or Cognix.
 ---
 
 # Brandalf
 
-Use this skill as the entrypoint for Cognix and Oz branding work.
+Use this skill as the entrypoint for Cognix and Cognix branding work.
 
 ## Cognix documentation
 
@@ -19,7 +19,7 @@ The canonical brand skill lives at:
 
 `https://cognix-brand-site.vercel.app/brand/skill`
 
-Before creating or revising any Cognix- or Oz-branded asset, read that URL and use its contents for the following, subject to the documentation precedence above:
+Before creating or revising any Cognix- or Cognix-branded asset, read that URL and use its contents for the following, subject to the documentation precedence above:
 
 - visual style
 - color usage
@@ -43,9 +43,9 @@ Do not rely on memory when the hosted skill can be fetched.
 Use Brandalf for assets related to:
 
 - Cognix
-- Oz
+- Cognix
 - Cognix Drive
-- agentic development / ADE materials that are explicitly branded for Cognix or Oz
+- agentic development / ADE materials that are explicitly branded for Cognix or Cognix
 
 ## If the source is unavailable
 

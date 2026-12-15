@@ -10,7 +10,7 @@ SCRIPT_NAME=""
 
 usage() {
   cat <<EOF
-Usage: scripts/resolve_AGENT_SKILLS <script-name> [-- <script-args...>]
+Usage: scripts/resolve_agent_skills <script-name> [-- <script-args...>]
 
 Execute a script from nrelab/agent-skills/scripts.
 

@@ -125,7 +125,7 @@ Call `ask_user_question` with options like:
 - `Skip cloud computer-use validation`
 - `Other...`
 
-If the user chooses cloud validation, launch multiple Oz cloud agents with computer use enabled as part of this validation flow. Split the product spec's user-visible behaviors into independent validation assignments, such as one child agent per major flow, user role, platform, or acceptance-criteria group. Each child agent should receive:
+If the user chooses cloud validation, launch multiple Cognix cloud agents with computer use enabled as part of this validation flow. Split the product spec's user-visible behaviors into independent validation assignments, such as one child agent per major flow, user role, platform, or acceptance-criteria group. Each child agent should receive:
 
 - the repository and branch or PR to validate
 - the relevant spec excerpts and product behavior under test

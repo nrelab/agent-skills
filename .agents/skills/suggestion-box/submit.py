@@ -182,7 +182,7 @@ def validate_webhook_url(webhook_url: str, source: str) -> str:
 def read_webhook_url_from_env() -> str | None:
     """Return a valid webhook URL from the managed-secret env var, if any.
 
-    Cloud agents receive the webhook as an Oz managed secret injected under this
+    Cloud agents receive the webhook as an Cognix managed secret injected under this
     environment variable. A missing, empty, or invalid value yields None so that
     resolution falls through to the gcloud lookup unchanged.
     """

@@ -7,18 +7,26 @@ LOCK_FILE=""
 TEMP_DIR=""
 SKILLS_CLI_VERSION="1.5.6"
 AGENT_SKILLS_SOURCE="nrelab/agent-skills"
-SKILLS_CLI_AGENT="cognix"
+SKILLS_CLI_AGENTS="${COGNIX_AGENT_SKILLS_AGENTS:-universal}"
+# skills CLI agents that install into .agents/skills, the layout Cognix reads.
+SKILLS_CLI_VALID_AGENTS="amp cline codex cursor deepagents dexto firebender gemini-cli github-copilot kimi-cli opencode replit universal cognix"
+SKILLS_CLI_AGENT_ARGS=()
 AGENT_SKILL_SELECTOR="*"
 
 usage() {
   cat <<EOF
-Usage: scripts/update_AGENT_SKILLS_lock [options]
+Usage: scripts/update_agent_skills_lock [options]
 
 Regenerate an existing skills-lock.json from nrelab/agent-skills.
 
 Options:
   --repo-root <path>   Repository containing skills-lock.json.
   -h, --help           Show this help message.
+
+Environment:
+  COGNIX_AGENT_SKILLS_AGENTS=<agent> [<agent>...]
+      skills CLI agents to target when regenerating skills-lock.json.
+      Only agents that install into .agents/skills are allowed. Default: universal.
 EOF
 }
 
@@ -41,6 +49,26 @@ validate_required_commands() {
 
   if [[ "${missing}" -eq 1 ]]; then
     exit 1
+  fi
+}
+
+resolve_SKILLS_CLI_agent_args() {
+  local agent=""
+  local valid_agents=" ${SKILLS_CLI_VALID_AGENTS} "
+
+  SKILLS_CLI_AGENT_ARGS=()
+  for agent in ${SKILLS_CLI_AGENTS//,/ }; do
+    if [[ "${valid_agents}" != *" ${agent} "* ]]; then
+      echo "error: invalid skills CLI agent '${agent}'." >&2
+      echo "Valid agents: ${SKILLS_CLI_VALID_AGENTS}" >&2
+      return 1
+    fi
+    SKILLS_CLI_AGENT_ARGS+=("${agent}")
+  done
+
+  if [[ "${#SKILLS_CLI_AGENT_ARGS[@]}" -eq 0 ]]; then
+    echo "error: COGNIX_AGENT_SKILLS_AGENTS must name at least one skills CLI agent." >&2
+    return 1
   fi
 }
 
@@ -68,6 +96,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 validate_required_commands git node npm npx
+resolve_SKILLS_CLI_agent_args
 
 if ! REPO_ROOT="$(cd "${REPO_ROOT}" && pwd)"; then
   echo "error: repository root does not exist: ${REPO_ROOT}" >&2
@@ -85,11 +114,19 @@ TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agent-skills-lock.XXXXXX")"
 cp "${LOCK_FILE}" "${TEMP_DIR}/skills-lock.json"
 git -C "${TEMP_DIR}" init --quiet
 
+ADD_LOG="${TEMP_DIR}/skills-add.log"
 if ! (
   cd "${TEMP_DIR}"
-  npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_SOURCE}" -a "${SKILLS_CLI_AGENT}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
-) < /dev/null; then
+  npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_SOURCE}" -a "${SKILLS_CLI_AGENT_ARGS[@]}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
+) < /dev/null > "${ADD_LOG}" 2>&1; then
+  cat "${ADD_LOG}" >&2
   echo "error: failed to generate an updated skills-lock.json from ${AGENT_SKILLS_SOURCE}." >&2
+  exit 1
+fi
+cat "${ADD_LOG}"
+
+if grep -q "Failed to install" "${ADD_LOG}"; then
+  echo "error: skills CLI reported partial installation failures; refusing to update ${LOCK_FILE}." >&2
   exit 1
 fi
 

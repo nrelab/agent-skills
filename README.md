@@ -87,19 +87,19 @@ npx skills@latest add nrelab/agent-skills --list
 Install all agent skills for Cognix globally:
 
 ```sh
-npx skills@latest add nrelab/agent-skills --skill '*' --agent cognix --global
+npx skills@latest add nrelab/agent-skills --skill '*' --agent universal --global
 ```
 
 Install one skill:
 
 ```sh
-npx skills@latest add nrelab/agent-skills --skill write-tech-spec --agent cognix --global
+npx skills@latest add nrelab/agent-skills --skill write-tech-spec --agent universal --global
 ```
 
 Update installed skills later:
 
 ```sh
-npx skills@latest update --global --agent cognix
+npx skills@latest update --global --agent universal
 ```
 
 You can also copy or sync selected directories from `.agents/skills/` into a repository's own `.agents/skills/` directory.

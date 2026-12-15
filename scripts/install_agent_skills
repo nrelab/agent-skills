@@ -9,7 +9,10 @@ SKILLS_CLI_VERSION="1.5.6"
 AGENT_SKILLS_SOURCE="nrelab/agent-skills"
 AGENT_SKILLS_REF="${COGNIX_AGENT_SKILLS_REF:-}"
 AGENT_SKILLS_REQUEST_SOURCE="${AGENT_SKILLS_SOURCE}"
-SKILLS_CLI_AGENT="cognix"
+SKILLS_CLI_AGENTS="${COGNIX_AGENT_SKILLS_AGENTS:-universal}"
+# skills CLI agents that install into .agents/skills, the layout Cognix reads.
+SKILLS_CLI_VALID_AGENTS="amp cline codex cursor deepagents dexto firebender gemini-cli github-copilot kimi-cli opencode replit universal cognix"
+SKILLS_CLI_AGENT_ARGS=()
 AGENT_SKILL_SELECTOR="*"
 
 IF_NEEDED=0
@@ -161,7 +164,7 @@ validate_required_commands() {
   done
 
   if [[ "${missing}" -eq 1 ]]; then
-    echo "Install the missing tools, then rerun scripts/install_AGENT_SKILLS." >&2
+    echo "Install the missing tools, then rerun scripts/install_agent_skills." >&2
     exit 1
   fi
 }
@@ -174,9 +177,29 @@ validate_install_dependencies() {
   validate_required_commands git node npm npx
 }
 
+resolve_SKILLS_CLI_agent_args() {
+  local agent=""
+  local valid_agents=" ${SKILLS_CLI_VALID_AGENTS} "
+
+  SKILLS_CLI_AGENT_ARGS=()
+  for agent in ${SKILLS_CLI_AGENTS//,/ }; do
+    if [[ "${valid_agents}" != *" ${agent} "* ]]; then
+      echo "error: invalid skills CLI agent '${agent}'." >&2
+      echo "Valid agents: ${SKILLS_CLI_VALID_AGENTS}" >&2
+      return 1
+    fi
+    SKILLS_CLI_AGENT_ARGS+=("${agent}")
+  done
+
+  if [[ "${#SKILLS_CLI_AGENT_ARGS[@]}" -eq 0 ]]; then
+    echo "error: COGNIX_AGENT_SKILLS_AGENTS must name at least one skills CLI agent." >&2
+    return 1
+  fi
+}
+
 usage() {
   cat <<EOF
-Usage: scripts/install_AGENT_SKILLS [options]
+Usage: scripts/install_agent_skills [options]
 
 Install or update agent agent skills from the standard project skills-lock.json.
 If skills-lock.json is missing, create it from nrelab/agent-skills first.
@@ -205,6 +228,9 @@ Environment:
   COGNIX_AGENT_SKILLS_REF=<git-ref>
       Use a branch, tag, or commit from nrelab/agent-skills when creating
       a missing lock or checking interactively for upstream lock updates.
+  COGNIX_AGENT_SKILLS_AGENTS=<agent> [<agent>...]
+      skills CLI agents to target when creating or updating skills-lock.json.
+      Only agents that install into .agents/skills are allowed. Default: universal.
 EOF
 }
 
@@ -270,7 +296,7 @@ prompt_AGENT_SKILLS_target() {
   fi
 }
 
-resolve_AGENT_SKILLS_target() {
+resolve_agent_skills_target() {
   local project_present=0
   local global_present=0
   local target=""
@@ -285,7 +311,7 @@ resolve_AGENT_SKILLS_target() {
 
   if [[ "${project_present}" -eq 1 && "${global_present}" -eq 1 ]]; then
     echo "Agent agent skills are installed in both this checkout's .agents/skills and ~/.agents/skills." >&2
-    echo "Remove one copy with scripts/remove_AGENT_SKILLS --repo-root ${REPO_ROOT} or scripts/remove_AGENT_SKILLS --repo-root ${REPO_ROOT} --global, then rerun." >&2
+    echo "Remove one copy with scripts/remove_agent_skills --repo-root ${REPO_ROOT} or scripts/remove_agent_skills --repo-root ${REPO_ROOT} --global, then rerun." >&2
     return 1
   fi
 
@@ -373,10 +399,18 @@ prepare_updated_lock_candidate() {
 
   if ! (
     cd "${temp_dir}"
-    npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_REQUEST_SOURCE}" -a "${SKILLS_CLI_AGENT}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
+    npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_REQUEST_SOURCE}" -a "${SKILLS_CLI_AGENT_ARGS[@]}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
   ) < /dev/null > "${update_output}" 2>&1; then
     if [[ "${QUIET}" -ne 1 ]]; then
       echo "warning: could not check for updated agent skills from ${AGENT_SKILLS_REQUEST_SOURCE}; continuing with the existing skills-lock.json." >&2
+    fi
+    rm -rf "${temp_dir}"
+    return 1
+  fi
+
+  if grep -q "Failed to install" "${update_output}"; then
+    if [[ "${QUIET}" -ne 1 ]]; then
+      echo "warning: skills CLI reported partial installation failures for ${AGENT_SKILLS_REQUEST_SOURCE}; continuing with the existing skills-lock.json." >&2
     fi
     rm -rf "${temp_dir}"
     return 1
@@ -490,10 +524,26 @@ AGENT_SKILLS_already_up_to_date_without_target() {
 }
 
 install_project_from_source() {
-  (
+  local add_log=""
+
+  add_log="$(mktemp "${TMPDIR:-/tmp}/agent-skills-add.XXXXXX")"
+  if ! (
     cd "${REPO_ROOT}"
-    npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_REQUEST_SOURCE}" -a "${SKILLS_CLI_AGENT}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
-  ) < /dev/null
+    npx --yes "skills@${SKILLS_CLI_VERSION}" add "${AGENT_SKILLS_REQUEST_SOURCE}" -a "${SKILLS_CLI_AGENT_ARGS[@]}" -s "${AGENT_SKILL_SELECTOR}" -y --copy
+  ) < /dev/null > "${add_log}" 2>&1; then
+    cat "${add_log}" >&2
+    rm -f "${add_log}"
+    return 1
+  fi
+  cat "${add_log}"
+
+  if grep -q "Failed to install" "${add_log}"; then
+    rm -f "${add_log}"
+    rm -f -- "${REPO_ROOT}/skills-lock.json"
+    echo "error: skills CLI reported partial installation failures; removed the incomplete skills-lock.json so the next run retries a full install." >&2
+    return 1
+  fi
+  rm -f "${add_log}"
 }
 
 install_project_from_lock() {
@@ -659,7 +709,7 @@ fail_if_global_lock_mismatch() {
   echo "To reuse the installed global copy, update this checkout to the same skills-lock.json and rerun." >&2
   echo "To keep this checkout's existing lock, rerun and choose project instead of global." >&2
   echo "To replace the global copy, run this from the consuming repo and then rerun:" >&2
-  echo "  ./script/resolve_AGENT_SKILLS remove_AGENT_SKILLS -- --repo-root ${REPO_ROOT} --global" >&2
+  echo "  ./script/resolve_agent_skills remove_agent_skills -- --repo-root ${REPO_ROOT} --global" >&2
   exit 1
 }
 
@@ -809,14 +859,14 @@ const globalPresent = fs.existsSync(globalStampFile) || containsLockedSkill(skil
 if (projectPresent && globalPresent) {
   fail([
     "error: agent agent skills are installed in both this checkout's .agents/skills and ~/.agents/skills.",
-    `Remove one copy with scripts/remove_AGENT_SKILLS --repo-root ${repoRoot} or scripts/remove_AGENT_SKILLS --repo-root ${repoRoot} --global, then rerun.`,
+    `Remove one copy with scripts/remove_agent_skills --repo-root ${repoRoot} or scripts/remove_agent_skills --repo-root ${repoRoot} --global, then rerun.`,
   ]);
 }
 
 if (!projectPresent && !globalPresent) {
   fail([
     "error: agent agent skills are not installed in this checkout's .agents/skills or ~/.agents/skills.",
-    `Install them with scripts/install_AGENT_SKILLS --repo-root ${repoRoot}, then rerun.`,
+    `Install them with scripts/install_agent_skills --repo-root ${repoRoot}, then rerun.`,
   ]);
 }
 
@@ -927,13 +977,14 @@ if [[ "${VERIFY_ONLY}" -eq 1 ]]; then
   exit 0
 fi
 validate_install_dependencies
+resolve_SKILLS_CLI_agent_args
 maybe_prompt_for_upstream_lock_update
 if [[ "${FORCE}" -ne 1 && "${IF_NEEDED}" -eq 1 && -z "${TARGET}" ]] && AGENT_SKILLS_already_up_to_date_without_target; then
   log "Agent skills are already up to date."
   exit 0
 fi
 fail_if_target_requires_unavailable_prompt
-if ! RESOLVED_TARGET="$(resolve_AGENT_SKILLS_target)"; then
+if ! RESOLVED_TARGET="$(resolve_agent_skills_target)"; then
   echo "error: could not resolve agent skills install target" >&2
   usage >&2
   exit 1

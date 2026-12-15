@@ -118,14 +118,14 @@ validate_required_commands() {
   done
 
   if [[ "${missing}" -eq 1 ]]; then
-    echo "Install the missing tools, then rerun scripts/remove_AGENT_SKILLS." >&2
+    echo "Install the missing tools, then rerun scripts/remove_agent_skills." >&2
     exit 1
   fi
 }
 
 usage() {
   cat <<EOF
-Usage: scripts/remove_AGENT_SKILLS [options]
+Usage: scripts/remove_agent_skills [options]
 
 Remove agent agent skills listed in the standard project skills-lock.json.
 
